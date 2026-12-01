@@ -57,6 +57,7 @@
     correct: 0,
     points: 0,
     incidents: 0,
+    crowdCheerUntil: 0,
     career: stored.career,
     uniform: stored.uniform,
     bindings: stored.bindings,
@@ -480,6 +481,7 @@
     const now = performance.now() / 1000;
     if (state.pending || now - state.lastIncidentAt < 7) return;
     state.lastIncidentAt = now;
+    if (type === "goal") state.crowdCheerUntil = now + 8;
     state.incidents++;
     state.pending = { type, title, copy, team, started: now, duration: 6 };
     ui.incidentCard.hidden = false;
@@ -743,6 +745,74 @@
       }
     `;
     const program = linkProgram(context, vertexSource, fragmentSource);
+    const crowdProgram = linkProgram(context, `
+      attribute vec3 aPosition;
+      attribute vec3 aNormal;
+      attribute vec3 aColor;
+      attribute vec3 aPivot;
+      attribute vec4 aMotion;
+      uniform mat4 uViewProjection;
+      uniform mat4 uModel;
+      uniform float uCrowdTime;
+      uniform float uCrowdCheer;
+      varying float vLight;
+      varying vec3 vColor;
+      void main() {
+        vec3 position = aPosition;
+        float phase = aMotion.x;
+        float part = aMotion.y;
+        float gesture = aMotion.z;
+        float yaw = aMotion.w;
+        float cycle = uCrowdTime * (0.65 + fract(phase * 0.137) * 0.5) + phase;
+
+        if (part > 1.5 && part < 3.5) {
+          float isLeft = 1.0 - step(2.5, part);
+          float angle = -0.22 + sin(cycle * 0.7 + isLeft) * 0.06;
+          float clap = step(1.5, gesture) * (1.0 - step(2.5, gesture));
+          float waveLeft = step(2.5, gesture) * (1.0 - step(3.5, gesture)) * isLeft;
+          float waveRight = step(3.5, gesture) * (1.0 - step(4.5, gesture)) * (1.0 - isLeft);
+          float waveBoth = step(4.5, gesture);
+          float eventWave = uCrowdCheer * step(0.76, fract(phase * 0.15915494));
+          float eventHand = step(0.5, fract(phase * 0.61803399));
+          float waving = max(waveLeft + waveRight + waveBoth, eventWave * mix(1.0 - isLeft, isLeft, eventHand));
+          angle = mix(angle, -0.95 + sin(cycle * 5.0) * 0.12, clap);
+          angle = mix(angle, 2.72 + sin(cycle * 2.2) * 0.18, clamp(waving, 0.0, 1.0));
+
+          vec3 axis = vec3(cos(yaw), 0.0, -sin(yaw));
+          vec3 offset = position - aPivot;
+          position = aPivot + offset * cos(angle) + cross(axis, offset) * sin(angle)
+            + axis * dot(axis, offset) * (1.0 - cos(angle));
+        } else if (part > 0.5 && part < 1.5) {
+          position.y += sin(cycle * 0.8) * 0.006;
+        } else if (part < 0.5) {
+          position.y += sin(cycle * 0.8) * 0.01;
+          position.x += sin(cycle * 0.55) * 0.005;
+        }
+
+        vec3 normal = normalize(mat3(uModel) * aNormal);
+        vLight = 0.42 + 0.58 * max(dot(normal, normalize(vec3(-0.45, 0.82, 0.36))), 0.0);
+        vColor = aColor;
+        gl_Position = uViewProjection * uModel * vec4(position, 1.0);
+      }
+    `, `
+      precision mediump float;
+      varying float vLight;
+      varying vec3 vColor;
+      void main() {
+        gl_FragColor = vec4(vColor * vLight, 1.0);
+      }
+    `);
+    const crowdLoc = {
+      position: context.getAttribLocation(crowdProgram, "aPosition"),
+      normal: context.getAttribLocation(crowdProgram, "aNormal"),
+      color: context.getAttribLocation(crowdProgram, "aColor"),
+      pivot: context.getAttribLocation(crowdProgram, "aPivot"),
+      motion: context.getAttribLocation(crowdProgram, "aMotion"),
+      viewProjection: context.getUniformLocation(crowdProgram, "uViewProjection"),
+      model: context.getUniformLocation(crowdProgram, "uModel"),
+      time: context.getUniformLocation(crowdProgram, "uCrowdTime"),
+      cheer: context.getUniformLocation(crowdProgram, "uCrowdCheer"),
+    };
     const loc = {
       position: context.getAttribLocation(program, "aPosition"),
       normal: context.getAttribLocation(program, "aNormal"),
@@ -841,7 +911,86 @@
 
     function buildStandBatches() {
       const boxGeometry = makeBox();
+      const crowdBoxGeometry = {
+        vertices: [
+          -0.5, -0.5, 0.5, 0, 0, 1,
+          0.5, -0.5, 0.5, 0, 0, 1,
+          0.5, 0.5, 0.5, 0, 0, 1,
+          -0.5, 0.5, 0.5, 0, 0, 1,
+        ],
+        indices: [0, 1, 2, 0, 2, 3],
+      };
       const batches = new Map();
+      const crowdBatches = [];
+      let crowdVertices = [];
+      let crowdIndices = [];
+      const crowdStride = 16 * Float32Array.BYTES_PER_ELEMENT;
+      const headGeometry = (() => {
+        const vertices = [], indices = [];
+        const slices = 8;
+        const center = vertices.length / 6;
+        vertices.push(0, 0, 0.5, 0, 0, 1);
+        for (let slice = 0; slice < slices; slice++) {
+          const theta = slice / slices * Math.PI * 2;
+          vertices.push(
+            Math.cos(theta) * 0.5,
+            Math.sin(theta) * 0.5,
+            0.5,
+            0, 0, 1,
+          );
+        }
+        for (let slice = 0; slice < slices; slice++) {
+          const next = (slice + 1) % slices;
+          indices.push(center, center + 1 + slice, center + 1 + next);
+        }
+        return { vertices, indices };
+      })();
+      const randomValue = (seed, salt = 0) => {
+        const value = Math.sin(seed * 127.1 + salt * 311.7) * 43758.5453;
+        return value - Math.floor(value);
+      };
+      const transformCrowdPoint = (center, x, y, z, yaw) => {
+        const cos = Math.cos(yaw), sin = Math.sin(yaw);
+        return [
+          center[0] + x * cos + z * sin,
+          center[1] + y,
+          center[2] - x * sin + z * cos,
+        ];
+      };
+      const flushCrowd = () => {
+        if (!crowdVertices.length) return;
+        crowdBatches.push(uploadGeometry(context, {
+          vertices: new Float32Array(crowdVertices),
+          indices: crowdIndices,
+          stride: crowdStride,
+        }));
+        crowdVertices = [];
+        crowdIndices = [];
+      };
+      const addCrowdPart = (geometry, center, size, color, pivot, yaw, phase, part, gesture) => {
+        const vertexCount = geometry.vertices.length / 6;
+        if (crowdVertices.length / 16 + vertexCount > 60000) flushCrowd();
+        const start = crowdVertices.length / 16;
+        const worldPivot = transformCrowdPoint(center, pivot[0], pivot[1], pivot[2], yaw);
+        const cos = Math.cos(yaw), sin = Math.sin(yaw);
+        for (let i = 0; i < geometry.vertices.length; i += 6) {
+          const localX = geometry.vertices[i] * size[0] + center[3];
+          const localY = geometry.vertices[i + 1] * size[1] + center[4];
+          const localZ = geometry.vertices[i + 2] * size[2] + center[5];
+          const position = transformCrowdPoint(center, localX, localY, localZ, yaw);
+          const normalX = geometry.vertices[i + 3] * cos + geometry.vertices[i + 5] * sin;
+          const normalY = geometry.vertices[i + 4];
+          const normalZ = geometry.vertices[i + 5] * cos - geometry.vertices[i + 3] * sin;
+          crowdVertices.push(
+            ...position,
+            normalX, normalY, normalZ,
+            ...color,
+            ...worldPivot,
+            phase, part, gesture, yaw,
+          );
+        }
+        for (const index of geometry.indices) crowdIndices.push(start + index);
+      };
       const addBox = (x, y, z, sx, sy, sz, color, yaw = 0) => {
         const key = color.join(",");
         if (!batches.has(key)) batches.set(key, []);
@@ -883,9 +1032,75 @@
       const lowerStart = 20;
       const concourseOffset = lowerStart + lowerRows * rowPitch + 28;
       const upperStart = concourseOffset + 38;
-      const addSpectator = (x, y, z, color, facingYaw = 0, scale = 1) => {
-        addBox(x, y, z, 13 * scale, 0.43 * scale, 9 * scale, color, facingYaw);
-        addBox(x, y + 0.28 * scale, z, 8 * scale, 0.22 * scale, 8 * scale, colors.skin, facingYaw);
+      const addSpectator = (x, y, z, color, facingYaw = 0, seed = 0) => {
+        const center = world(x, z, y);
+        const sizeFactor = 0.88 + randomValue(seed, 1) * 0.23;
+        const skinColors = [
+          [0.88, 0.68, 0.51], [0.72, 0.47, 0.32], [0.48, 0.31, 0.23],
+          [0.93, 0.77, 0.63], [0.62, 0.39, 0.28],
+        ];
+        const hairColors = [
+          [0.08, 0.07, 0.08], [0.24, 0.15, 0.1], [0.48, 0.32, 0.18],
+          [0.73, 0.68, 0.52], [0.12, 0.16, 0.19],
+        ];
+        const neutralJerseys = [
+          [0.83, 0.84, 0.8], [0.19, 0.22, 0.26], [0.58, 0.61, 0.59],
+        ];
+        const jerseyChoice = randomValue(seed, 2);
+        const jerseyColor = jerseyChoice < 0.64
+          ? color.map(channel => Math.min(1, channel * (0.82 + randomValue(seed, 3) * 0.34)))
+          : jerseyChoice < 0.79 ? colors.dark
+            : jerseyChoice < 0.9 ? neutralJerseys[Math.floor(randomValue(seed, 4) * neutralJerseys.length)]
+              : color.map((channel, index) => Math.min(1, channel * 0.55 + [0.24, 0.22, 0.18][index]));
+        const pantsColors = [
+          [0.075, 0.09, 0.13], [0.15, 0.17, 0.2], [0.28, 0.29, 0.28],
+        ];
+        const skin = skinColors[Math.floor(randomValue(seed, 5) * skinColors.length)];
+        const hair = hairColors[Math.floor(randomValue(seed, 6) * hairColors.length)];
+        const pants = pantsColors[Math.floor(randomValue(seed, 7) * pantsColors.length)];
+        const phase = randomValue(seed, 8) * Math.PI * 2;
+        const motionChoice = randomValue(seed, 9);
+        const gesture = motionChoice < 0.28 ? 0
+          : motionChoice < 0.56 ? 1
+            : motionChoice < 0.8 ? 2
+              : motionChoice < 0.88 ? 3
+                : motionChoice < 0.96 ? 4 : 5;
+        const personScale = sizeFactor;
+        const boxPart = (localX, localY, localZ, width, height, depth, part, partColor, pivot = [0, 0, 0]) => {
+          addCrowdPart(
+            crowdBoxGeometry,
+            [center[0], center[1], center[2], localX * personScale, localY * personScale, localZ * personScale],
+            [width * personScale, height * personScale, depth * personScale],
+            partColor,
+            pivot.map(value => value * personScale),
+            facingYaw,
+            phase,
+            part,
+            gesture,
+          );
+        };
+        boxPart(0, 0, 0, 0.4, 0.43, 0.25, 0, jerseyColor);
+        boxPart(0, -0.12, 0.13, 0.34, 0.11, 0.32, 4, pants);
+        for (const side of [-1, 1]) {
+          const armPart = side < 0 ? 2 : 3;
+          boxPart(side * 0.2, -0.025, 0.045, 0.13, 0.28, 0.14, armPart, jerseyColor, [side * 0.16, 0.16, 0]);
+          boxPart(side * 0.09, -0.17, 0.2, 0.105, 0.18, 0.12, 4, pants);
+          boxPart(side * 0.09, -0.245, 0.29, 0.13, 0.07, 0.19, 4, [0.1, 0.12, 0.13]);
+        }
+        addCrowdPart(
+          headGeometry,
+          [center[0], center[1], center[2], 0, 0.31 * personScale, 0],
+          [0.18 * personScale, 0.21 * personScale, 0.17 * personScale],
+          skin,
+          [0, 0.31 * personScale, 0],
+          facingYaw,
+          phase,
+          1,
+          gesture,
+        );
+        if (randomValue(seed, 10) < 0.42) {
+          boxPart(0, 0.405, -0.005, 0.17, 0.045, 0.16, 1, hair);
+        }
       };
       const addAisleSteps = (outward, edge, centerAlong, horizontal) => {
         const aisleWidth = 28;
@@ -930,11 +1145,12 @@
               const jersey = (seat + row * 3 + tierIndex + sideIndex) % 7 === 0
                 ? colors.dark
                 : homeSection ? colors.home : colors.away;
+              const seed = seat + row * 101 + tierIndex * 1009 + sideIndex * 10007 + Math.round(x);
               const seatColor = homeSection ? colors.home : colors.away;
 
               addBox(x, platformY + 0.17, seatZ, 18, 0.12, 13, seatColor);
               addBox(x, platformY + 0.35, seatZ + outward * 7, 18, 0.3, 4, seatColor, facingYaw);
-              addSpectator(x, platformY + 0.47, seatZ + outward * 2, jersey, facingYaw);
+              addSpectator(x, platformY + 0.47, seatZ + outward * 2, jersey, facingYaw, seed);
             }
           }
           for (const aisle of aisleSeats) addAisleSteps(outward, edge, aisle, true);
@@ -993,11 +1209,12 @@
               const jersey = (seat + row * 3 + tierIndex + side) % 7 === 0
                 ? colors.dark
                 : homeSection ? colors.home : colors.away;
+              const seed = seat + row * 101 + tierIndex * 1009 + side * 10007 + Math.round(z);
               const seatColor = homeSection ? colors.home : colors.away;
 
               addBox(seatX, platformY + 0.17, z, 13, 0.12, 18, seatColor);
               addBox(seatX + outward * 7, platformY + 0.35, z, 4, 0.3, 18, seatColor, facingYaw);
-              addSpectator(seatX + outward * 2, platformY + 0.47, z, jersey, facingYaw);
+              addSpectator(seatX + outward * 2, platformY + 0.47, z, jersey, facingYaw, seed);
             }
           }
           for (const aisle of aisleSeats) addAisleSteps(outward, edge, aisle, false);
@@ -1042,11 +1259,12 @@
               const facingYaw = Math.atan2(-outwardX * Math.cos(angle), -outwardZ * Math.sin(angle));
               const teamColor = (seat + row + xSide + zSide) % 2 === 0 ? colors.home : colors.away;
               const jersey = (seat + row * 3 + tier.tierIndex) % 7 === 0 ? colors.dark : teamColor;
+              const seed = seat + row * 101 + tier.tierIndex * 1009 + xSide * 10007 + zSide * 100000 + radius;
 
               addBox(x, platformY, z, 22, 0.18, 18, colors.concrete, facingYaw);
               addBox(x, platformY + 0.17, z, 18, 0.12, 13, teamColor, facingYaw);
               addBox(x, platformY + 0.35, z, 18, 0.3, 4, teamColor, facingYaw);
-              addSpectator(x, platformY + 0.47, z, jersey, facingYaw);
+              addSpectator(x, platformY + 0.47, z, jersey, facingYaw, seed);
             }
           }
         }
@@ -1064,17 +1282,45 @@
       for (const xSide of [-1, 1]) {
         for (const zSide of [-1, 1]) addCornerStands(xSide, zSide);
       }
-      return [...batches].map(([key, vertices]) => ({
-        mesh: uploadGeometry(context, { vertices: new Float32Array(vertices) }),
-        color: key.split(",").map(Number),
-      }));
+      flushCrowd();
+      return {
+        stands: [...batches].map(([key, vertices]) => ({
+          mesh: uploadGeometry(context, { vertices: new Float32Array(vertices) }),
+          color: key.split(",").map(Number),
+        })),
+        crowd: crowdBatches,
+      };
     }
-    const standBatches = buildStandBatches();
+    const { stands: standBatches, crowd: crowdBatches } = buildStandBatches();
 
     function drawStands() {
       for (const batch of standBatches) {
         draw(batch.mesh, 0, 0, 0, 1, 1, 1, batch.color);
       }
+    }
+
+    function drawCrowd(time, cheer) {
+      context.useProgram(crowdProgram);
+      context.uniformMatrix4fv(crowdLoc.viewProjection, false, viewProjection);
+      context.uniformMatrix4fv(crowdLoc.model, false, modelMatrix(0, 0, 0, 1, 1, 1));
+      context.uniform1f(crowdLoc.time, time);
+      context.uniform1f(crowdLoc.cheer, cheer);
+      for (const batch of crowdBatches) {
+        context.bindBuffer(context.ARRAY_BUFFER, batch.vertices);
+        context.enableVertexAttribArray(crowdLoc.position);
+        context.vertexAttribPointer(crowdLoc.position, 3, context.FLOAT, false, batch.stride, 0);
+        context.enableVertexAttribArray(crowdLoc.normal);
+        context.vertexAttribPointer(crowdLoc.normal, 3, context.FLOAT, false, batch.stride, 12);
+        context.enableVertexAttribArray(crowdLoc.color);
+        context.vertexAttribPointer(crowdLoc.color, 3, context.FLOAT, false, batch.stride, 24);
+        context.enableVertexAttribArray(crowdLoc.pivot);
+        context.vertexAttribPointer(crowdLoc.pivot, 3, context.FLOAT, false, batch.stride, 36);
+        context.enableVertexAttribArray(crowdLoc.motion);
+        context.vertexAttribPointer(crowdLoc.motion, 4, context.FLOAT, false, batch.stride, 48);
+        context.bindBuffer(context.ELEMENT_ARRAY_BUFFER, batch.indices);
+        context.drawElements(context.TRIANGLES, batch.count, context.UNSIGNED_SHORT, 0);
+      }
+      context.useProgram(program);
     }
 
     function drawGoal(x, direction) {
@@ -1239,6 +1485,8 @@
       drawRink();
       drawStands();
       const seconds = time / 1000;
+      const cheerTimeLeft = state.crowdCheerUntil - seconds;
+      drawCrowd(seconds, cheerTimeLeft > 0 ? Math.min(1, cheerTimeLeft / 1.5) : 0);
       if (window.skinnedReferees) {
         window.skinnedReferees.sync({ eye, target, up }, {
           userRef: state.userRef,
