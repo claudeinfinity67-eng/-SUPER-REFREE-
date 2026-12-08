@@ -1,0 +1,25 @@
+# Node / Expo
+node_modules/
+.expo/
+dist/
+npm-debug.log*
+
+# EAS local state and credentials
+.eas/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.certSigningRequest
+
+# Local configuration and environment
+.env
+.env.*
+!.env.example
+website/config.local.js
+
+# Operating systems and editors
+.DS_Store
+.idea/
+.vscode/

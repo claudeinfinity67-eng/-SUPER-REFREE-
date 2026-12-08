@@ -1,0 +1,33 @@
+name: Vérifications Briefly
+
+on:
+  push:
+    paths:
+      - "website/**"
+      - "mobile/**"
+      - "backend/**"
+      - "package.json"
+      - ".github/workflows/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tester la logique des téléchargements
+        run: npm test
+      - name: Vérifier les configurations JSON et ressources
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('mobile/app.json', 'utf8')); JSON.parse(require('node:fs').readFileSync('mobile/eas.json', 'utf8'));"
+          test -s assets/briefly-logo.png
+          test -s assets/briefly-logo-animation.mp4
+          test -s assets/briefly-font-specimen.png
+          test -s backend/google-apps-script/Code.gs

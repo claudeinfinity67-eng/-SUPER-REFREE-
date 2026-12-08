@@ -1,0 +1,43 @@
+name: Construire l’APK Briefly
+
+on:
+  push:
+    tags:
+      - "briefly-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Configurer le service de compte
+        env:
+          ACCOUNT_API_URL: ${{ vars.EXPO_PUBLIC_ACCOUNT_API_URL }}
+        run: |
+          if [ -z "$ACCOUNT_API_URL" ]; then
+            echo "::error::Configurez la variable Actions EXPO_PUBLIC_ACCOUNT_API_URL avec l’URL /exec de Google Apps Script avant de générer l’APK."
+            exit 1
+          fi
+          echo "EXPO_PUBLIC_ACCOUNT_API_URL=$ACCOUNT_API_URL" >> "$GITHUB_ENV"
+      - name: Construire avec EAS Build
+        working-directory: mobile
+        run: eas build --platform android --profile preview --non-interactive --wait
+      - name: Télécharger l’APK généré
+        working-directory: mobile
+        run: eas build:download --platform android --latest --path ../briefly.apk
+      - name: Publier la Release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Briefly ${{ github.ref_name }}
+          generate_release_notes: true
+          files: briefly.apk
