@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14213d">
+    <meta name="description" content="Découvrez Briefly et choisissez le téléchargement adapté à votre appareil.">
+    <title>Briefly — Toute l’actualité. À l’essentiel.</title>
+    <link rel="icon" href="assets/briefly-logo.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js"></script>
+    <script type="module" src="downloads.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Briefly, accueil">
+        <img src="assets/briefly-logo.png" width="48" height="48" alt="">
+        <span>Briefly</span>
+      </a>
+      <a class="header-link" href="#telechargements">Téléchargements</a>
+    </header>
+
+    <main id="contenu">
+      <section class="hero" aria-labelledby="titre">
+        <div class="hero-copy">
+          <p class="eyebrow"><span aria-hidden="true"></span> L’actualité, sans détour</p>
+          <h1 id="titre">Toute l’actualité.<br><em>À l’essentiel.</em></h1>
+          <p class="intro">Bienvenue sur Briefly. Retrouvez l’application sur votre téléphone et choisissez la version adaptée à votre appareil.</p>
+          <button class="primary-button" id="primary-download" type="button">
+            Télécharger l’app <span aria-hidden="true">→</span>
+          </button>
+          <p class="device-hint" id="platform-message" role="status" aria-live="polite"></p>
+          <div class="compatibility" aria-label="Compatibilité Android et iOS">
+            <span><b aria-hidden="true">●</b> Android</span>
+            <span><b aria-hidden="true">●</b> iPhone &amp; iPad</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="visual-orbit orbit-one"></div>
+          <div class="visual-orbit orbit-two"></div>
+          <div class="logo-card">
+            <video
+              class="logo-animation"
+              autoplay
+              muted
+              loop
+              playsinline
+              poster="assets/briefly-logo.png"
+              aria-label="Animation du logo Briefly"
+            >
+              <source src="assets/briefly-logo-animation.mp4" type="video/mp4">
+            </video>
+            <img class="logo-static" src="assets/briefly-logo.png" alt="Logo Briefly" hidden>
+            <span class="visual-caption">L’essentiel, en un instant.</span>
+          </div>
+          <span class="spark spark-one" aria-hidden="true">✳</span>
+          <span class="spark spark-two" aria-hidden="true">·</span>
+        </div>
+      </section>
+
+      <section class="download-section" id="telechargements" aria-labelledby="download-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">À VOUS DE CHOISIR</p>
+            <h2 id="download-title">Votre Briefly, partout.</h2>
+          </div>
+          <p>Choisissez votre plateforme. Les liens apparaîtront dès que les URLs de distribution seront configurées.</p>
+        </div>
+        <div class="platform-grid">
+          <article class="platform-card">
+            <div class="platform-icon android-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" role="presentation"><path d="M15 17 11 10m22 7 4-7M11 20a13 13 0 0 1 26 0v15H11V20Zm-5 1h4v11H6V21Zm32 0h4v11h-4V21ZM17 36h5v7h-5v-7Zm9 0h5v7h-5v-7Z"/></svg>
+            </div>
+            <div>
+              <p class="platform-label">ANDROID</p>
+              <h3>Installer l’APK</h3>
+              <p>Pour les téléphones et tablettes Android.</p>
+            </div>
+            <button class="platform-button" type="button" data-platform="android">
+              Télécharger pour Android <span aria-hidden="true">→</span>
+            </button>
+            <p class="link-status" id="android-status" role="status" aria-live="polite"></p>
+          </article>
+          <article class="platform-card">
+            <div class="platform-icon apple-icon" aria-hidden="true">A</div>
+            <div>
+              <p class="platform-label">IPHONE &amp; IPAD</p>
+              <h3>Rejoindre sur iOS</h3>
+              <p>Ouvrez TestFlight ou l’App Store sur votre appareil Apple.</p>
+            </div>
+            <button class="platform-button" type="button" data-platform="ios">
+              Ouvrir TestFlight / App Store <span aria-hidden="true">→</span>
+            </button>
+            <p class="link-status" id="ios-status" role="status" aria-live="polite"></p>
+          </article>
+        </div>
+        <p class="distribution-note"><strong>À savoir :</strong> un fichier APK s’installe uniquement sur Android. Sur iPhone et iPad, l’installation passe par TestFlight ou l’App Store — un APK n’est pas compatible avec iOS.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="#" aria-label="Briefly, accueil">
+        <img src="assets/briefly-logo.png" width="32" height="32" alt="">
+        <span>Briefly</span>
+      </a>
+      <span>Toute l’actualité. À l’essentiel.</span>
+    </footer>
+  </body>
+</html>

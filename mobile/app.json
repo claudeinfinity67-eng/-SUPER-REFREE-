@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Briefly",
+    "slug": "briefly",
+    "version": "1.2.3",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/briefly-logo.png",
+    "splash": {
+      "image": "./assets/briefly-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#14213d"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#14213d",
+      "translucent": false,
+      "hidden": false
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.briefly",
+      "buildNumber": "4"
+    },
+    "android": {
+      "package": "com.example.briefly",
+      "versionCode": 11,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/briefly-logo.png",
+        "backgroundColor": "#14213d"
+      }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
