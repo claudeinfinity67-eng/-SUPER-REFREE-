@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14213d">
+    <meta name="description" content="Configurez et animez votre quiz d’actualité Briefly sur Discord.">
+    <title>Briefly ANIMATION — Panel quiz</title>
+    <link rel="icon" href="assets/briefly-logo.png" type="image/png">
+    <link rel="stylesheet" href="animation.css">
+    <script src="animation-config.js"></script>
+    <script type="module" src="animation.js"></script>
+  </head>
+  <body class="quiz-app">
+    <header class="quiz-header">
+      <a class="quiz-brand" href="animation.html">
+        <img src="assets/briefly-logo.png" alt="" width="42" height="42">
+        <span>Briefly <b>ANIMATION</b></span>
+      </a>
+      <span class="connection-state" id="connection-state">Connexion…</span>
+    </header>
+    <main class="admin-main">
+      <div class="page-intro">
+        <p class="eyebrow">LE QUIZ D’ACTUALITÉ SUR DISCORD</p>
+        <h1>Le direct se prépare <em>ici.</em></h1>
+        <p>Configurez le bot, ouvrez les inscriptions et suivez votre quiz depuis un seul endroit.</p>
+      </div>
+
+      <section class="panel-card" id="setup-card" hidden>
+        <div class="card-heading">
+          <div><p class="step-tag">ÉTAPE 01</p><h2 id="setup-title">Connecter vos services</h2></div>
+          <span class="step-icon" aria-hidden="true">✳</span>
+        </div>
+        <form id="setup-form" class="form-grid">
+          <label class="wide">Code de première configuration
+            <input name="setupCode" type="password" autocomplete="off" required minlength="32" placeholder="Code affiché dans le terminal du serveur">
+            <small>Ce code unique protège l’installation initiale. Il est affiché au démarrage du serveur et ne peut servir qu’une seule fois.</small>
+          </label>
+          <label class="wide">Token du bot Discord
+            <input name="discordToken" type="password" autocomplete="off" required minlength="20" placeholder="Token du bot — gardé uniquement sur ce serveur">
+            <small>Créez un bot dans le <a href="https://discord.com/developers/applications" target="_blank" rel="noreferrer">portail développeur Discord</a>. Ne partagez jamais son token.</small>
+          </label>
+          <label class="wide">Clé API OpenAI
+            <input name="aiApiKey" type="password" autocomplete="off" required minlength="20" placeholder="sk-…">
+            <small>Utilisée côté serveur pour rechercher l’actualité de la veille et rédiger les questions.</small>
+          </label>
+          <label class="wide">Mot de passe du panel admin
+            <input name="adminPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="12 caractères minimum">
+          </label>
+          <button class="action-button wide" type="submit">Enregistrer et connecter <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="notice" role="status" id="setup-notice"></p>
+      </section>
+
+      <section class="panel-card" id="login-card" hidden>
+        <div class="card-heading"><div><p class="step-tag">ACCÈS ADMIN</p><h2>Bon retour.</h2></div></div>
+        <form id="login-form" class="form-grid">
+          <label class="wide">Mot de passe admin<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="action-button wide" type="submit">Ouvrir le panel <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="notice" role="status" id="login-notice"></p>
+      </section>
+
+      <div id="admin-workspace" hidden>
+        <section class="panel-card">
+          <div class="card-heading">
+            <div><p class="step-tag">CONFIGURATION</p><h2>Votre serveur Discord</h2></div>
+            <button type="button" class="text-button" id="logout-button">Déconnexion</button>
+          </div>
+          <form id="config-form" class="form-grid">
+            <label class="wide">Serveur Discord
+              <select name="guildId" id="guild-select" required><option value="">Chargement…</option></select>
+            </label>
+            <label>Salon des inscriptions<select name="registration" required></select></label>
+            <label>Salon des règles<select name="rules" required></select></label>
+            <label>Salon du quiz / lien<select name="quiz" required></select></label>
+            <label>Salon du podium<select name="podium" required></select></label>
+            <label class="wide">Rôle à attribuer aux joueurs<select name="roleId" id="role-select" required></select></label>
+            <label class="wide">Adresse publique du site du quiz
+              <input name="baseUrl" type="url" required>
+              <small>URL HTTPS de ce serveur, sans slash final. En local, utilisez http://localhost:8000.</small>
+            </label>
+            <button class="action-button wide" type="submit">Enregistrer la configuration <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="notice" role="status" id="config-notice"></p>
+          <p class="security-note"><strong>Secrets protégés :</strong> le token et la clé IA restent dans le dossier privé du serveur. Ils ne sont jamais renvoyés au navigateur. En production, servez ce panel en HTTPS.</p>
+        </section>
+
+        <section class="panel-card workflow-card">
+          <div class="card-heading">
+            <div><p class="step-tag">ANIMATION EN DIRECT</p><h2>Déroulement du quiz</h2></div>
+            <span class="phase-pill" id="phase-pill">À configurer</span>
+          </div>
+          <p class="workflow-copy">Chaque étape déclenche les actions correspondantes sur Discord. Les questions sont générées au lancement à partir de l’actualité vérifiée de la veille.</p>
+          <div class="workflow-steps">
+            <article class="workflow-step"><span>01</span><div><h3>Ouvrir les inscriptions</h3><p>Publie un bouton d’inscription dans le salon choisi.</p><button class="small-button" data-action="registrations" type="button">Lancer les inscriptions</button></div></article>
+            <article class="workflow-step"><span>02</span><div><h3>Fermer les inscriptions</h3><p>Désactive le bouton Discord et fige la liste des joueurs.</p><button class="small-button secondary" data-action="close-registrations" type="button">Fermer les inscriptions</button></div></article>
+            <article class="workflow-step"><span>03</span><div><h3>Lancer le quiz</h3><p>Attribue le rôle, envoie les règles, le lien et un code privé à chacun.</p><button class="small-button" data-action="launch" type="button">Lancer le quiz</button></div></article>
+            <article class="workflow-step"><span>04</span><div><h3>Publier le podium</h3><p>Clôture le quiz et envoie le lien du classement animé sur Discord.</p><button class="small-button coral" data-action="end" type="button">Fin du quiz</button></div></article>
+          </div>
+          <div class="stats-row"><span><strong id="player-count">0</strong> inscrits</span><span><strong id="completed-count">0</strong> réponses reçues</span></div>
+          <p class="notice" role="status" id="workflow-notice"></p>
+        </section>
+      </div>
+    </main>
+    <footer class="quiz-footer"><span>Briefly ANIMATION</span><span>Un peu d’actualité, beaucoup de jeu.</span></footer>
+  </body>
+</html>

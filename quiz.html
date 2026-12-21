@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14213d">
+    <title>Votre quiz — Briefly ANIMATION</title>
+    <link rel="stylesheet" href="animation.css">
+    <script src="animation-config.js"></script>
+    <script type="module" src="player.js"></script>
+  </head>
+  <body class="quiz-app player-body">
+    <header class="quiz-header"><a class="quiz-brand" href="animation.html"><img src="assets/briefly-logo.png" alt="" width="42" height="42"><span>Briefly <b>ANIMATION</b></span></a><span class="live-label"><i></i> QUIZ DU JOUR</span></header>
+    <main class="player-main">
+      <section class="panel-card player-card" id="code-card">
+        <p class="eyebrow">À VOUS DE JOUER</p>
+        <h1>Votre actu,<br><em>en questions.</em></h1>
+        <p class="workflow-copy">Entrez le code personnel reçu en message privé sur Discord pour commencer.</p>
+        <form id="code-form" class="form-grid">
+          <label class="wide">Code joueur<input name="code" required autocomplete="one-time-code" inputmode="text" maxlength="12" placeholder="Ex. A1B2C3D4E5F6"></label>
+          <button class="action-button wide" type="submit">Accéder au quiz <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="notice" role="status" id="player-notice"></p>
+      </section>
+      <section class="panel-card quiz-card" id="question-card" hidden>
+        <div class="quiz-player-heading"><div><p class="step-tag">BONNE CHANCE</p><h2 id="player-greeting">À vous de jouer !</h2></div><span class="phase-pill" id="question-progress"></span></div>
+        <form id="answer-form"><div id="question-list"></div><button class="action-button wide" type="submit">Valider mes réponses <span aria-hidden="true">→</span></button></form>
+        <p class="notice" role="status" id="answer-notice"></p>
+      </section>
+      <section class="panel-card player-card success-card" id="success-card" hidden>
+        <span class="success-icon" aria-hidden="true">✓</span><p class="eyebrow">PARTICIPATION ENREGISTRÉE</p><h1>Merci <em id="success-name"></em> !</h1>
+        <p class="workflow-copy">Votre score est enregistré. Le podium sera partagé sur Discord à la fin du quiz.</p>
+      </section>
+    </main>
+    <footer class="quiz-footer"><span>Briefly ANIMATION</span><a id="podium-link" href="podium.html">Voir le podium à la fin</a></footer>
+  </body>
+</html>

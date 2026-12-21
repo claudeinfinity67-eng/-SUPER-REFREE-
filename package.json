@@ -5,9 +5,14 @@
   "scripts": {
     "install:mobile": "npm install --prefix mobile",
     "dev:mobile": "npm --prefix mobile start",
-    "dev:website": "python3 -m http.server 8000 --directory website",
-    "test": "node --test website/tests/*.test.mjs mobile/tests/*.test.mjs backend/google-apps-script/tests/*.test.mjs",
+    "dev:website": "python3 -m http.server 8000 --directory .",
+    "start:quiz": "node backend/quiz-server.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "test": "node --test tests/*.test.mjs mobile/tests/*.test.mjs backend/google-apps-script/tests/*.test.mjs backend/quiz.test.mjs",
     "build:android": "cd mobile && npx eas-cli build --platform android --profile preview",
     "build:ios": "cd mobile && npx eas-cli build --platform ios --profile production"
+  },
+  "dependencies": {
+    "discord.js": "^14.19.3"
   }
 }

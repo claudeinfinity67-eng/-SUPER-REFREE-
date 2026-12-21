@@ -1,8 +1,6 @@
 # Briefly
 
-Briefly est un projet multiplateforme composé d’une application Expo pour Android et iOS, et d’un site statique responsive pour orienter les visiteurs vers les distributions mobiles. L’application affiche une courte introduction animée « Bonjour », puis une édition du jour. Le chargement des articles attend la configuration de l’API d’actualité.
-
-Le dépôt contenait déjà un jeu à la racine (`index.html`, `game.js`, `style.css`, etc.). Ces fichiers restent intacts ; le site Briefly se trouve sous `website/`.
+Briefly est un projet multiplateforme composé d’une application Expo pour Android et iOS, d’un site responsive et d’un quiz Discord interactif sur l’actualité. L’application affiche une courte introduction animée « Bonjour », puis une édition du jour. Le site et les pages du quiz sont à la racine du dépôt.
 
 ## Architecture
 
@@ -16,16 +14,41 @@ Le dépôt contenait déjà un jeu à la racine (`index.html`, `game.js`, `style
 │   ├── app.json
 │   ├── news.mjs              Adaptation et validation des réponses API
 │   └── eas.json
-├── website/                 Site HTML/CSS/JavaScript sans dépendance d’exécution
-│   ├── assets/              Visuels du site
-│   ├── config.js            URLs de distribution (vides par défaut)
-│   └── config.example.js    Exemple avec URLs fictives à remplacer
+├── index.html               Site Briefly publié à la racine
+├── animation.html           Panel administrateur du quiz
+├── quiz.html / podium.html  Pages joueur et résultats
+├── tests/                   Tests du site
+├── backend/                 Serveur privé Briefly ANIMATION et quiz
+│   ├── quiz-server.mjs       API, bot Discord, panel admin et stockage
+│   └── quiz.mjs              Génération des codes et validation des scores
+├── scripts/                 Construction du site GitHub Pages
 └── package.json             Commandes racine
 ```
 
-Le logo fourni est utilisé comme icône, visuel de démarrage et image de secours. L’animation MP4 est utilisée sur le site et dans l’app ; l’image fixe la remplace en cas d’erreur de lecture ou si l’utilisateur préfère réduire les animations. Les originaux et leurs copies de distribution sont sous `assets/`, `mobile/assets/` et `website/assets/`.
+Le logo fourni est utilisé comme icône, visuel de démarrage et image de secours. L’animation MP4 est utilisée sur le site et dans l’app ; l’image fixe la remplace en cas d’erreur de lecture ou si l’utilisateur préfère réduire les animations. Les visuels du site sont dans `assets/` et leurs copies Expo dans `mobile/assets/`.
 
 Le spécimen fourni est une image, pas une police installable : le projet utilise les polices système (Avenir Next si disponible, puis les polices de repli). Pour reproduire exactement la typographie, il faudra fournir un fichier `.ttf` ou `.otf` avec les droits d’utilisation appropriés.
+
+## Briefly ANIMATION — quiz d’actualité Discord
+
+Le quiz est un service Node séparé du site statique Briefly : il fournit l’API et le bot Discord. GitHub Pages publie le site, le panel, la page joueur et le podium à la racine ; le navigateur appelle l’API hébergée séparément. Pour le lancer localement :
+
+```sh
+npm install
+npm run start:quiz
+```
+
+Ouvrez `http://localhost:8000/animation.html`. À la première visite, entrez le code de bootstrap à usage unique affiché dans le terminal au démarrage, le token du bot Discord, une clé API OpenAI et un mot de passe admin d’au moins 12 caractères. Gardez les journaux de démarrage privés : le code de bootstrap autorise la première configuration. Le panel liste les serveurs, salons texte et rôles accessibles au bot. Choisissez un salon pour les inscriptions, les règles, le lien du quiz et le podium, puis le rôle à donner aux joueurs. Vérifiez le nom du serveur dans le panneau avant d’enregistrer la configuration.
+
+Le compte bot doit être invité sur le serveur avec les permissions **Voir les salons**, **Envoyer des messages**, **Lire l’historique des messages**, **Intégrer des liens** et **Gérer les rôles**. Placez le rôle du bot au-dessus du rôle quiz dans la hiérarchie Discord. Aucun intent privilégié n’est nécessaire. Activez aussi les messages privés entre membres et le bot pour la remise des codes ; les joueurs qui bloquent leurs MP seront signalés dans le panel après le lancement.
+
+Parcours admin : ouvrez les inscriptions, fermez-les (le bouton du message Discord est désactivé), lancez le quiz, puis terminez-le pour publier le podium. Le lancement génère cinq questions en français sur l’actualité de la veille en heure de Paris via l’API OpenAI Responses et son outil de recherche Web. La clé doit être autorisée à utiliser le modèle `gpt-4.1-mini`, l’outil `web_search` et la facturation API correspondante. Le navigateur ne reçoit jamais les réponses correctes : elles sont conservées sur le serveur et le score est calculé à la soumission.
+
+GitHub Pages sert les fichiers statiques, mais pas le bot, l’API ni les secrets. Déployez le serveur Node sur un hôte séparé accessible en HTTPS, derrière un proxy TLS, avec `HOST=0.0.0.0`, `NODE_ENV=production`, `WEB_ORIGINS=https://ia-agents-free.github.io`, et le port `PORT` fourni par cet hôte. Montez un disque persistant et définissez `QUIZ_DATA_DIR` sur son chemin. Gardez le processus et ses données sur ce même hôte ; plusieurs instances en parallèle ne sont pas prises en charge. Le serveur requiert Node.js 20 ou ultérieur. N’exposez jamais le port Node en HTTP public sans HTTPS.
+
+Les secrets saisis dans le formulaire initial sont stockés côté serveur dans `QUIZ_DATA_DIR/secrets.json` (droits de fichier `0600`) ; les réglages et l’état du quiz y sont également enregistrés avec des droits privés. Le dossier de données est exclu de Git. Ne mettez pas le token Discord ni la clé OpenAI dans GitHub Pages, un fichier du dépôt, un artefact Pages, une variable Actions ou du JavaScript. Les pages Pages contiennent seulement l’URL publique de l’API. Les sessions admin expirent après huit heures et les tentatives de connexion sont limitées. Les résultats restent sur le serveur pour assurer le podium ; définissez une durée de conservation et supprimez `quiz-state.json` lorsque ces résultats ne sont plus nécessaires.
+
+Le service dépend d’un bot et d’une application API OpenAI créés par l’administrateur. GitHub Pages ne peut pas exécuter ce backend. Les appels API cross-origin sont limités à `WEB_ORIGINS`; les sessions admin utilisent un jeton temporaire gardé dans le stockage de session du navigateur.
 
 ## Prérequis
 
@@ -51,7 +74,7 @@ Scannez le QR code avec Expo Go ou choisissez un simulateur depuis le terminal E
 npm run dev:website
 ```
 
-Ouvrez `http://localhost:8000`. Le site ne requiert ni installation ni compilation. Les boutons signalent explicitement qu’un lien manque tant que `website/config.js` contient ses chaînes vides.
+Cette commande sert le site Briefly statique. Pour faire fonctionner aussi les pages du quiz et l’API, lancez plutôt `npm run start:quiz` puis ouvrez `http://localhost:8000`. Le site statique seul ne peut ni démarrer le bot ni communiquer avec Discord.
 
 Vérifier la logique des plateformes et les URL :
 
@@ -124,7 +147,7 @@ Les identifiants `com.example.briefly` (Android) et `com.example.briefly` (iOS) 
 
 ## Configurer les liens du site
 
-Le site est déjà relié à l’APK Android Briefly v1.2.2 publié dans la Release GitHub. Cette version installable ne comprend pas encore la nouvelle catégorie « Aujourd’hui » ; la source mobile est passée en 1.2.3 (code Android 11) et devra être construite et publiée pour inclure cette fonctionnalité. Les liens TestFlight/App Store restent vides tant qu’une URL iOS réelle n’est pas disponible. Pour modifier ces liens, éditez `website/config.js` :
+Le site est déjà relié à l’APK Android Briefly v1.2.2 publié dans la Release GitHub. Cette version installable ne comprend pas encore la nouvelle catégorie « Aujourd’hui » ; la source mobile est passée en 1.2.3 (code Android 11) et devra être construite et publiée pour inclure cette fonctionnalité. Les liens TestFlight/App Store restent vides tant qu’une URL iOS réelle n’est pas disponible. Pour modifier ces liens, éditez `config.js` :
 
 ```js
 window.BRIEFLY_CONFIG = {
@@ -135,11 +158,21 @@ window.BRIEFLY_CONFIG = {
 
 Remplacez les deux exemples par des URLs HTTPS réelles. Une URL absente ou invalide désactive son téléchargement et affiche une explication ; le site ne fabrique pas d’adresse. Les visiteurs sur ordinateur ont deux choix distincts. Si la détection de plateforme échoue, le bouton principal les conduit vers le choix manuel Android/iOS.
 
-Pour remplacer les visuels, conservez leurs noms ou mettez à jour les références dans les trois copies de ressources. L’image de police (`assets/briefly-font-specimen.png`) reste un document de référence uniquement.
+Pour remplacer les visuels, conservez leurs noms ou mettez à jour les références dans `assets/` et `mobile/assets/`. L’image de police (`assets/briefly-font-specimen.png`) reste un document de référence uniquement.
 
 ## GitHub Pages et Release Android
 
-Le dépôt GitHub configuré sert déjà le jeu « Super Referee » depuis la racine de Pages (`main:/`). Pour ne pas remplacer ce site, Briefly est placé sous `website/` et sera accessible à l’adresse `https://claudeinfinity67-eng.github.io/-SUPER-REFREE-/website/` après fusion des changements dans `main`. Aucun workflow Pages ne remplace le contenu existant à la racine.
+Le workflow `.github/workflows/pages.yml` publie Briefly à la racine du site Pages. Après avoir déployé le serveur API HTTPS, configurez le dépôt comme suit :
+
+Pour une liste détaillée à cocher, avec les écrans exacts, les valeurs à saisir et un essai de bout en bout, suivez le [guide de mise en ligne Briefly ANIMATION](docs/MISE-EN-LIGNE-BRIEFLY-ANIMATION.md).
+
+1. Dans **Settings → Secrets and variables → Actions → Variables**, ajoutez la variable de dépôt `QUIZ_API_URL`, par exemple `https://briefly-api.example.com` (origine HTTPS uniquement, sans chemin). Ce n’est pas un secret ; c’est l’adresse publique de l’API.
+2. Dans **Settings → Pages → Build and deployment**, choisissez **GitHub Actions** comme source.
+3. Dans les variables d’environnement de l’hébergeur Node, ajoutez `WEB_ORIGINS=https://ia-agents-free.github.io`, `HOST=0.0.0.0`, `NODE_ENV=production`, `QUIZ_DATA_DIR=<chemin du disque persistant>` et le `PORT` requis par l’hébergeur. `WEB_ORIGINS` est une origine seule, sans chemin de dépôt. Si vous configurez un domaine personnalisé pour Pages, utilisez son origine à la place.
+4. Utilisez la branche **`claudeinfinity67-eng-briefly-animation-quiz`** (la branche où se trouve cette version Briefly), puis vérifiez l’exécution **Publish GitHub Pages**. L’adresse du panel sera `https://ia-agents-free.github.io/-SUPER-REFREE-/animation.html` et celle du quiz sera `https://ia-agents-free.github.io/-SUPER-REFREE-/quiz.html`.
+5. Ouvrez le panel publié. Dans la première configuration, utilisez le code imprimé dans les journaux de démarrage du serveur Node, le token du bot, la clé OpenAI, puis choisissez les salons et le rôle. Dans « Adresse publique du site du quiz », gardez l’URL Pages `https://ia-agents-free.github.io/-SUPER-REFREE-` (sans slash final). Après l’installation initiale, gardez le mot de passe admin ; les secrets restent sur le disque du backend.
+
+Le build Pages échoue volontairement avec un message clair si `QUIZ_API_URL` n’est pas configurée. Le workflow publie aussi l’API URL dans `animation-config.js` généré dans l’artefact : cette valeur est publique et ne doit contenir aucune clé. Vérifiez que le disque persistant de l’hébergeur reste monté après les redéploiements.
 
 Les workflows se trouvent dans `.github/workflows/` :
 
@@ -155,14 +188,14 @@ git push origin briefly-v1.2.3
 
 ## Dépôt GitHub
 
-Le projet Briefly est intégré à `claudeinfinity67-eng/-SUPER-REFREE-` sans déplacer ni remplacer le jeu existant. La publication sur GitHub Pages se fera sous `/website/`. L’APK Android reste hébergé dans la Release v1.2.2 de `claudeinfinity67-eng/briefly`.
+Cette branche du fork `IA-Agents-free/-SUPER-REFREE-` contient uniquement le projet Briefly (site, app mobile et quiz). La racine du dépôt correspond au site publié. L’APK Android reste hébergé dans la Release v1.2.2 de `claudeinfinity67-eng/briefly`.
 
 ## À fournir avant une vraie publication
 
 1. Une URL TestFlight/App Store réelle pour activer le téléchargement iOS.
 2. Le compte/projet Expo EAS et ses identifiants, pour construire l’APK v1.2.3 avec la nouvelle catégorie.
 3. Le compte Apple Developer, la signature/provisionnement et App Store Connect pour iOS.
-4. Le secret Actions `EXPO_TOKEN`, puis l’activation GitHub Pages si vous souhaitez les publications automatisées.
+4. Le secret Actions `EXPO_TOKEN`, puis l’activation GitHub Pages si vous souhaitez publier l’application mobile.
 5. Si nécessaire, un fichier de police `.ttf`/`.otf` licencié pour correspondre précisément au spécimen.
 
 Un APK n’est pas inclus dans le dépôt : sa génération via EAS nécessite un compte Expo authentifié et un projet EAS configuré. Après `eas build:configure`, lancez `eas build --platform android --profile preview`. Pour une publication iOS, le compte Apple Developer, la signature/provisionnement et App Store Connect restent obligatoires.

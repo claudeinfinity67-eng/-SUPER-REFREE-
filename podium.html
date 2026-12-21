@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14213d">
+    <title>Le podium — Briefly ANIMATION</title>
+    <link rel="stylesheet" href="animation.css">
+    <script src="animation-config.js"></script>
+    <script type="module" src="podium.js"></script>
+  </head>
+  <body class="quiz-app podium-body">
+    <header class="quiz-header"><a class="quiz-brand" href="animation.html"><img src="assets/briefly-logo.png" alt="" width="42" height="42"><span>Briefly <b>ANIMATION</b></span></a><span class="live-label"><i></i> LES RÉSULTATS</span></header>
+    <main class="podium-main">
+      <section class="podium-intro"><p class="eyebrow">ACTUALITÉ &amp; ESPRIT D’ÉQUIPE</p><h1>Le quiz est fini.<br><em>Bravo à tous.</em></h1><p class="workflow-copy" id="podium-message" role="status">Le classement arrive…</p></section>
+      <section class="podium" id="podium" aria-live="polite"></section>
+      <p class="podium-empty" id="podium-empty" hidden>Aucune réponse n’a été enregistrée cette fois-ci.</p>
+    </main>
+    <footer class="quiz-footer"><span>Briefly ANIMATION</span><span>La curiosité est toujours gagnante.</span></footer>
+  </body>
+</html>

@@ -2,6 +2,7 @@
 node_modules/
 .expo/
 dist/
+dist-pages/
 npm-debug.log*
 
 # EAS local state and credentials
@@ -17,7 +18,8 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
-website/config.local.js
+config.local.js
+backend/data/
 
 # Operating systems and editors
 .DS_Store
